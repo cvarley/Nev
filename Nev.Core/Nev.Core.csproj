@@ -4,18 +4,18 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <PackageId>Nev.Core</PackageId>
     <Title>Nev.Core</Title>
     <Authors>Chris Varley</Authors>
     <Copyright>Copyright (c) 2026 Chris Varley</Copyright>
-    <Description>Nev is a .NET AI library for fast, structured decision support.</Description> 
+    <Description>Nev is a .NET AI library for fast, structured decision support inference.</Description> 
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://www.nev-ai.com/</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>See https://github.com/cvarley/Nev/releases for release notes.</PackageReleaseNotes>
-    <PackageTags>AI;decision-support;machine-learning;classification;NLP;system-one;system-1;model</PackageTags>
+    <PackageTags>AI;decision-support;machine-learning;inference,classification;NLP;system-one;system-1;model</PackageTags>
     <RepositoryUrl>https://github.com/cvarley/Nev</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
