@@ -9,6 +9,13 @@ internal static class SequenceBuilder
     public static (int[] Ids, int[] Markers) Build(Question question, int[] stateIds, Func<string, int[]> encode,
         int clsId, int sepId, int maskId, int maxLen, int headMaxLen)
     {
+        var compiled = Compile(question, encode, clsId, sepId, maskId, headMaxLen);
+        return Build(compiled.Ids, compiled.Markers, stateIds, sepId, maxLen);
+    }
+
+    public static (int[] Ids, int[] Markers) Compile(Question question, Func<string, int[]> encode,
+        int clsId, int sepId, int maskId, int headMaxLen)
+    {
         var instructions = Scrub(question.Instructions);
         List<int> headIds = [.. encode($"{TypeName(question.Type)} question: {instructions}")];
 
@@ -45,6 +52,13 @@ internal static class SequenceBuilder
         }
         ids.Add(sepId);
 
+        return (ids.ToArray(), markers.ToArray());
+    }
+
+    public static (int[] Ids, int[] Markers) Build(int[] prefixIds, int[] markers, int[] stateIds, int sepId, int maxLen)
+    {
+        var ids = new List<int>(prefixIds);
+
         // Use the remaining context for state tokens, preserving the question and options first.
         var stateRoom = Math.Max(0, maxLen - ids.Count - 1);
         ids.AddRange(stateIds.Take(stateRoom));
@@ -52,11 +66,10 @@ internal static class SequenceBuilder
         if (ids.Count > maxLen)
             ids = [.. ids.Take(maxLen)];
 
-        markers.RemoveAll(marker => marker >= ids.Count);
-        if (markers.Count != optionFragments.Length)
-            throw new ArgumentException("The configured sequence limit leaves too few option markers.", nameof(question));
+        if (markers.Any(marker => marker >= ids.Count))
+            throw new ArgumentException("The configured sequence limit leaves too few option markers.", nameof(maxLen));
 
-        return (ids.ToArray(), markers.ToArray());
+        return (ids.ToArray(), markers);
     }
 
     private static IReadOnlyList<string> RenderOptions(Question question) => question switch

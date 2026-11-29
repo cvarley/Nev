@@ -92,6 +92,16 @@ billing
 ```
 >*(N.B. once again, the actual result will depend upon the model's prediction.)*
 
+If you want to use the same questions for multiple states, for effciency you can compile them once to reuse their preprocessed question tokens using the ```Compile()``` method:
+
+```csharp
+var compiledQuestions = model.Compile(questions);
+
+var result = model.Predict(state, compiledQuestions);
+```
+
+Compiled questions are snapshots tied to the `DecisionModel` that compiled them. The model still processes each new state and runs inference for every prediction.
+
 ---
 ## Notes
 

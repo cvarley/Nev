@@ -13,6 +13,7 @@ public sealed class DecisionModel : IDisposable
     private readonly InferenceSession _session;
     private readonly bool _ownsSession;
     private readonly BpeTokenizer _tokenizer;
+    private readonly object _compilationIdentity = new();
 
     // Reserved tokenizer tokens resolved from the checkpoint configuration.
     private readonly IReadOnlyDictionary<string, int> _specialTokenIds;
@@ -98,17 +99,54 @@ public sealed class DecisionModel : IDisposable
     public PredictionResult Predict(object? state, QuestionSet questions)
     {
         ArgumentNullException.ThrowIfNull(questions);
+        return Predict(state, Compile(questions));
+    }
+
+    /// <summary>
+    /// Preprocesses and snapshots a question set for reuse with this model.
+    /// </summary>
+    /// <param name="questions">The questions to compile.</param>
+    /// <returns>A compiled question set that can be reused for predictions with this model.</returns>
+    public CompiledQuestionSet Compile(QuestionSet questions)
+    {
+        ArgumentNullException.ThrowIfNull(questions);
+
+        var compiledQuestions = questions.Select(entry =>
+        {
+            var question = Snapshot(entry.Value);
+            var sequence = SequenceBuilder.Compile(
+                question, EncodeAsTokenIDs, _clsTokenId, _sepTokenId, _maskTokenId, _headMaxLen);
+            return new CompiledQuestion(entry.Key, question, sequence.Ids, sequence.Markers);
+        }).ToArray();
+
+        return new CompiledQuestionSet(_compilationIdentity, compiledQuestions);
+    }
+
+    /// <summary>
+    /// Predicts answers for a new state using questions previously compiled by this model.
+    /// </summary>
+    /// <param name="state">The state to analyse.</param>
+    /// <param name="questions">The compiled questions to answer.</param>
+    /// <returns>The answers and token usage for this prediction.</returns>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="questions"/> was compiled by a different model instance.
+    /// </exception>
+    public PredictionResult Predict(object? state, CompiledQuestionSet questions)
+    {
+        ArgumentNullException.ThrowIfNull(questions);
+        if (!ReferenceEquals(questions.ModelIdentity, _compilationIdentity))
+            throw new ArgumentException("The compiled questions must be created by this model instance.", nameof(questions));
+
         if (questions.Count == 0)
             return new PredictionResult(new Dictionary<string, Answer>(), 0);
 
         // Keep user state from injecting mask tokens that the model treats as option markers.
         var stateText = JsonInputFormatter.State(state).Replace("[MASK]", " ", StringComparison.Ordinal);
         var stateIds = EncodeAsTokenIDs(stateText);
-        var rows = questions.Select(entry =>
+        var rows = questions.Questions.Select(question =>
         {
-            var question = entry.Value;
-            var sequence = SequenceBuilder.Build(question, stateIds, EncodeAsTokenIDs, _clsTokenId, _sepTokenId, _maskTokenId, _maxLen, _headMaxLen);
-            return (Id: entry.Key, question, sequence.Ids, sequence.Markers);
+            var sequence = SequenceBuilder.Build(question.PrefixIds, question.Markers, stateIds, _sepTokenId, _maxLen);
+            return (question.Id, question.Question, sequence.Ids, sequence.Markers);
         }).ToArray();
 
         var batchSize = rows.Length;
@@ -125,7 +163,7 @@ public sealed class DecisionModel : IDisposable
         for (var rowIndex = 0; rowIndex < batchSize; rowIndex++)
         {
             var row = rows[rowIndex];
-            questionTypes[rowIndex] = (long)row.question.Type;
+            questionTypes[rowIndex] = (long)row.Question.Type;
             inputTokenCount += row.Ids.Length;
             for (var tokenIndex = 0; tokenIndex < sequenceLength; tokenIndex++)
                 inputIds[rowIndex, tokenIndex] = padId;
@@ -156,14 +194,22 @@ public sealed class DecisionModel : IDisposable
 
             var optionCount = row.Markers.Length;
             answers.Add(row.Id, AnswerDecoder.Decode(
-                row.question,
+                row.Question,
                 rowLogits,
-                ResolveTemperature(row.question.Type, optionCount),
+                ResolveTemperature(row.Question.Type, optionCount),
                 [actionLogits[rowIndex, 0], actionLogits[rowIndex, 1]]));
         }
 
         return new PredictionResult(answers, inputTokenCount);
     }
+
+    private static Question Snapshot(Question question) => question switch
+    {
+        ChoiceQuestion choice => new ChoiceQuestion(choice.Instructions, [.. choice.Options]),
+        ScoreQuestion score => new ScoreQuestion(score.Instructions, [.. score.Levels]),
+        NoulQuestion noul => new NoulQuestion(noul.Instructions, noul.IfFalse, noul.IfTrue),
+        _ => throw new ArgumentException("Unknown question type.", nameof(question)),
+    };
 
     public void Dispose()
     {

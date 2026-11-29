@@ -119,6 +119,46 @@ public class ModelTests
     }
 
     [Test]
+    public void CompiledQuestionSet_should_be_reusable_and_snapshot_source_questions()
+    {
+        using var model = new DecisionModel();
+        var questions = new QuestionSet
+        {
+            ["department"] = Question.Choice("Which department should handle this?", "billing", "technical"),
+        };
+        var compiled = model.Compile(questions);
+
+        questions["department"] = Question.Choice("Which department?", "other");
+
+        var first = model.Predict("I need a refund for a duplicate charge.", compiled);
+        var second = model.Predict("The application crashes when I sign in.", compiled);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(compiled.Ids, Is.EqualTo(["department"]));
+            Assert.That(first["department"].AsChoice().Probabilities.Select(option => option.Key),
+                Is.EqualTo(["billing", "technical"]));
+            Assert.That(second["department"].AsChoice().Probabilities.Select(option => option.Key),
+                Is.EqualTo(["billing", "technical"]));
+        }
+    }
+
+    [Test]
+    public void Predict_should_reject_compiled_questions_from_another_model()
+    {
+        using var firstModel = new DecisionModel();
+        using var secondModel = new DecisionModel();
+        var compiled = firstModel.Compile(new QuestionSet
+        {
+            ["decision"] = Question.Noul("Does this statement hold true?"),
+        });
+
+        Assert.That(
+            () => secondModel.Predict("Some state.", compiled),
+            Throws.ArgumentException.With.Message.Contains("created by this model instance"));
+    }
+
+    [Test]
     public void Predict_should_match_laya_english_quickstart_fixture()
     {
         using var model = new DecisionModel();
