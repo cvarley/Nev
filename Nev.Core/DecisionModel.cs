@@ -48,7 +48,7 @@ public sealed class DecisionModel : IDisposable
         _headMaxLen = root.TryGetProperty("head_max_len", out var headMaxLen) ? headMaxLen.GetInt32() : 192;
 
         _temperatures = root.TryGetProperty("temperature", out var temperatures)
-            ? temperatures.EnumerateArray().Select(value => ClampTemperature(value.GetDouble())).ToArray()
+            ? [.. temperatures.EnumerateArray().Select(value => ClampTemperature(value.GetDouble()))]
             : [1, 1, 1];
 
         _temperaturesByOptions = root.TryGetProperty("temperature_by_options", out var byOptions)
@@ -73,7 +73,7 @@ public sealed class DecisionModel : IDisposable
     public int[] EncodeAsTokenIDs(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        return _tokenizer.EncodeToIds(_normalizeNfc ? text.Normalize(NormalizationForm.FormC) : text).ToArray();
+        return [.. _tokenizer.EncodeToIds(_normalizeNfc ? text.Normalize(NormalizationForm.FormC) : text)];
     }
 
     /// <summary>

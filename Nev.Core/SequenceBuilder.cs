@@ -10,7 +10,7 @@ internal static class SequenceBuilder
         int clsId, int sepId, int maskId, int maxLen, int headMaxLen)
     {
         var instructions = Scrub(question.Instructions);
-        var headIds = encode($"{TypeName(question.Type)} question: {instructions}").ToList();
+        List<int> headIds = [.. encode($"{TypeName(question.Type)} question: {instructions}")];
 
         var optionFragments = RenderOptions(question).Select(option =>
         {
@@ -26,11 +26,11 @@ internal static class SequenceBuilder
             // Trim option text before letting it consume the question's minimum budget.
             var perOption = Math.Max(4, (headMaxLen - 16) / Math.Max(1, optionFragments.Length));
             for (var index = 0; index < optionFragments.Length; index++)
-                optionFragments[index] = optionFragments[index].Take(perOption).ToList();
+                optionFragments[index] = [.. optionFragments[index].Take(perOption)];
             optionBudget = headMaxLen - optionFragments.Sum(fragment => fragment.Count);
         }
 
-        headIds = headIds.Take(Math.Max(MinHeadTokens, optionBudget)).ToList();
+        headIds = [.. headIds.Take(Math.Max(MinHeadTokens, optionBudget))];
         
         var ids = new List<int> { clsId };
         ids.AddRange(headIds);
@@ -50,7 +50,7 @@ internal static class SequenceBuilder
         ids.AddRange(stateIds.Take(stateRoom));
         ids.Add(sepId);
         if (ids.Count > maxLen)
-            ids = ids.Take(maxLen).ToList();
+            ids = [.. ids.Take(maxLen)];
 
         markers.RemoveAll(marker => marker >= ids.Count);
         if (markers.Count != optionFragments.Length)
@@ -61,9 +61,9 @@ internal static class SequenceBuilder
 
     private static IReadOnlyList<string> RenderOptions(Question question) => question switch
     {
-        ChoiceQuestion choice => choice.Options.Select(option => string.IsNullOrEmpty(option.Value)
+        ChoiceQuestion choice => [.. choice.Options.Select(option => string.IsNullOrEmpty(option.Value)
             ? option.Key
-            : $"{option.Key}: {JsonInputFormatter.Criterion(option.Value)}").ToArray(),
+            : $"{option.Key}: {JsonInputFormatter.Criterion(option.Value)}")],
         ScoreQuestion score => score.Levels.Select((level, index) => $"level {index}: {level}").ToArray(),
         NoulQuestion noul =>
         [

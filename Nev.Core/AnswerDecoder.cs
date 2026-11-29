@@ -19,14 +19,14 @@ internal static class AnswerDecoder
         {
             ChoiceQuestion choice => new ChoiceAnswer(
                 choice.Options[ArgMax(probabilities)].Key,
-                choice.Options.Select((option, index) => new KeyValuePair<string, double>(option.Key, RoundToFourDecimalPlaces(probabilities[index]))).ToArray(),
+                [.. choice.Options.Select((option, index) => new KeyValuePair<string, double>(option.Key, RoundToFourDecimalPlaces(probabilities[index])))],
                 confidence,
                 answerConfidence,
                 actionProbability),
             ScoreQuestion score => new ScoreAnswer(
                 RoundToFourDecimalPlaces(probabilities.Select((probability, index) => probability * index).Sum()),
                 ArgMax(probabilities),
-                probabilities.Select(RoundToFourDecimalPlaces).ToArray(),
+                [.. probabilities.Select(RoundToFourDecimalPlaces)],
                 score.Levels,
                 confidence,
                 answerConfidence,
@@ -52,7 +52,7 @@ internal static class AnswerDecoder
         var maximum = logits.Max(value => value / temperature);
         var values = logits.Select(value => Math.Exp(value / temperature - maximum)).ToArray();
         var total = values.Sum();
-        return values.Select(value => value / total).ToArray();
+        return [.. values.Select(value => value / total)];
     }
 
     /// <summary>

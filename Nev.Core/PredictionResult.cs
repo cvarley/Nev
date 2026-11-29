@@ -20,7 +20,7 @@ public sealed class PredictionResult
     /// <summary>
     /// Gets the question IDs contained in <see cref="Answers"/>.
     /// </summary>
-    public IReadOnlyList<string> Ids => Answers.Keys.ToArray();
+    public IReadOnlyList<string> Ids => [.. Answers.Keys];
 
     public PredictionUsage Usage { get; }
 

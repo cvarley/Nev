@@ -11,7 +11,7 @@ public sealed class ScoreQuestion : Question
         : base(QuestionType.Score, instructions)
     {
         ArgumentNullException.ThrowIfNull(levels);
-        Levels = levels.ToArray();
+        Levels = [.. levels];
         if (Levels.Count == 0)
             throw new ArgumentException("A score question needs at least one level.", nameof(levels));
     }
