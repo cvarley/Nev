@@ -1,6 +1,7 @@
 using Nev.Core;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
+namespace Nev.Test;
 public class ModelTests
 {
     [Test]

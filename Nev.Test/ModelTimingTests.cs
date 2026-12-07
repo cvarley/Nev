@@ -1,15 +1,18 @@
 using System.Diagnostics;
 using Nev.Core;
 
+namespace Nev.Test;
+
 public class ModelTimingTests
 {
     [Test]
     public void Check_And_Writes_Timings()
     {
-            using var model = new DecisionModel();
-            var sw = new Stopwatch();
+        using var model = new DecisionModel();
+        var sw = new Stopwatch();
 
-        for (int i = 0; i <10; i++){ 
+        for (int i = 0; i < 100; i++)
+        {
 
             sw.Start();
             var state = new Dictionary<string, object?>

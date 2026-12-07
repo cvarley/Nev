@@ -1,5 +1,6 @@
 using Nev.Core;
 
+namespace Nev.Test;
 public class ModelRouterTests
 {
     [Test]
